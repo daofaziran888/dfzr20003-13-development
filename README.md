@@ -16,8 +16,9 @@
 │   └── vite.config.ts        dev server 配置（open: false）
 ├── backend/                  FastAPI（Python） 后端
 │   ├── app/routers/resource.py  通用查询/导出/登记/动作接口
+│   ├── app/routers/exhibit_delivery.py  布展素材预览/交付单/领图/收件/墙面核对接口
 │   ├── app/services/<key>.py    每个模块独立领域逻辑
-│   ├── app/services/base.py     共享服务骨架
+│   ├── app/services/exhibit_delivery.py  布展素材交付领域规则（许可、尺寸、安装单、补片）
 │   └── app/store.py          内存数据仓库与示例数据
 ├── .gitignore
 └── docker-compose.yml
@@ -76,6 +77,18 @@ npm run dev
   `frontend/src/domain/<模块>.ts`，用于承载真实业务差异并维持36题位容量。
 - 列表接口统一返回 `{ items, total, page, size }`，动作接口统一返回 `{ ok, message }`。
 - 状态流转只允许在 `app/services` 里改，路由层不做业务判断。
+
+## 布展素材交付（展览策划 × 数字化采集）
+
+「布展素材交付」视图（侧栏入口 `/exhibit-delivery`）面向策展布展环节，串联预览、交付、领图、收件与墙面核对：
+
+- **素材预览视图**：按数字资源对「本场展览」的展陈许可和分辨率推导的可展示尺寸，逐条给出小展签/大墙板资格与阻断原因；只够小展签的照片不会被标记为可制作大幅墙面。
+- **布展素材交付单**：列入交付的资源必须持有该场展览的展陈许可且原片可交付、尺寸达标；不达标条目退回并注明原因。修复补片重新生成独立单号（`DEL-展览ID-批次`），不覆盖历史交付记录。
+- **两种布展安排**：同一展览维护两个方案，逐展位标注当前能否落地（如大墙板原片修复中时该方案暂不可执行）。
+- **现场领图安装单**：缺展陈许可或尺寸不够不予出单；同一展位同一用途重复申请（含两名布展员同时提交）只发放一张安装单，其余驳回。第一块小展签只依赖自身许可与尺寸，可独立安装。
+- **展位收件与墙面核对**：收件记录实际图版、尺寸、展位与素材编号，随布展记录可复查；墙面核对给出当前建议采用的图版，并列出该展位此前签收的图版与实际尺寸。
+
+后端接口统一挂在 `/api/exhibit-delivery`，领域规则集中在 `app/services/exhibit_delivery.py`，对应测试见 `backend/tests/test_exhibit_delivery.py`。
 
 领域：应用开发
 子方向：web前端
